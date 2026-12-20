@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "poker-tell"
+version = "0.2.0"
+description = "CV + SER tell HUD for a dealer-proxied Texas Hold'em AI"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "opencv-contrib-python",
+    "sounddevice",
+    "mediapipe",
+    "PySide6",
+    "onnxruntime",
+    "onnx",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+pokertell = "pokertell.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["pokertell*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,25 @@
+{
+  "accent": "#F43F5E",
+  "chips": {
+    "5": "#FAFAF9",
+    "10": "#DC2626",
+    "20": "#16A34A",
+    "50": "#2563EB",
+    "100": "#09090B"
+  },
+  "small_blind": 5,
+  "big_blind": 10,
+  "starting_stack": 1000,
+  "ai_name": "AI",
+  "mood": "NEUTRAL",
+  "required_cameras": 1,
+  "camera_width": 640,
+  "camera_height": 480,
+  "camera_fps": 10,
+  "weight_vision": 0.5,
+  "weight_voice": 0.3,
+  "weight_tempo": 0.2,
+  "mc_iterations": 3000,
+  "mc_seconds": 0.6,
+  "audio_enabled": true
+}
