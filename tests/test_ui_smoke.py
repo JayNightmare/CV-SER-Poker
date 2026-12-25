@@ -1,4 +1,4 @@
-"""Offscreen smoke test: build the window and play a full hand through the UI layer."""
+# * Offscreen smoke test: build the window and play a full hand through the UI layer
 
 import os
 
@@ -10,12 +10,12 @@ os.environ.pop("QT_QPA_PLATFORM_PLUGIN_PATH", None)
 os.environ.pop("QT_QPA_FONTDIR", None)
 QtWidgets = pytest.importorskip("PySide6.QtWidgets")
 
-from pokertell.config import FONT_PATH, MODELS_DIR, Settings  # noqa: E402
-from pokertell.poker.cards import parse_cards  # noqa: E402
-from pokertell.poker.table import Act, Phase  # noqa: E402
-from pokertell.telemetry.hub import TelemetryHub  # noqa: E402
-from pokertell.ui import theme  # noqa: E402
-from pokertell.ui.main_window import MainWindow  # noqa: E402
+from pokertell.config import FONT_PATH, MODELS_DIR, Settings
+from pokertell.poker.cards import parse_cards
+from pokertell.poker.table import Act, Phase
+from pokertell.telemetry.hub import TelemetryHub
+from pokertell.ui import theme
+from pokertell.ui.main_window import MainWindow
 
 
 @pytest.fixture(scope="module")

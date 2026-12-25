@@ -1,4 +1,4 @@
-"""Line-art round table: AI at 6 o'clock, players spread evenly clockwise from it."""
+# * Line-art round table: AI at 6 o'clock, players spread evenly clockwise from it
 
 import math
 from typing import Optional
@@ -13,8 +13,14 @@ from . import theme
 
 RED_SUIT = "#F87171"
 ACTION_WORDS = {
-    Act.FOLD: "fold", Act.CHECK: "check", Act.CALL: "call", Act.BET: "bet",
-    Act.RAISE: "raise", Act.ALL_IN: "all in", Act.SMALL_BLIND: "SB", Act.BIG_BLIND: "BB",
+    Act.FOLD: "fold",
+    Act.CHECK: "check",
+    Act.CALL: "call",
+    Act.BET: "bet",
+    Act.RAISE: "raise",
+    Act.ALL_IN: "all in",
+    Act.SMALL_BLIND: "SB",
+    Act.BIG_BLIND: "BB",
 }
 
 
@@ -52,8 +58,15 @@ class TableView(QWidget):
         self._hit: dict = {}
         self.setMouseTracking(True)
 
-    def show_state(self, table: Table, reads: dict, accent: str, headline: str = "") -> None:
-        self.table, self.reads, self.accent, self.headline = table, reads, accent, headline
+    def show_state(
+        self, table: Table, reads: dict, accent: str, headline: str = ""
+    ) -> None:
+        self.table, self.reads, self.accent, self.headline = (
+            table,
+            reads,
+            accent,
+            headline,
+        )
         self.update()
 
     def mousePressEvent(self, event) -> None:
@@ -64,7 +77,9 @@ class TableView(QWidget):
 
     def mouseMoveEvent(self, event) -> None:
         over = any(r.contains(event.position()) for r in self._hit.values())
-        self.setCursor(Qt.CursorShape.PointingHandCursor if over else Qt.CursorShape.ArrowCursor)
+        self.setCursor(
+            Qt.CursorShape.PointingHandCursor if over else Qt.CursorShape.ArrowCursor
+        )
 
     def paintEvent(self, event) -> None:
         if self.table is None:
@@ -99,23 +114,37 @@ class TableView(QWidget):
         gap = 8
         total = 5 * card_w + 4 * gap
         for i in range(5):
-            rect = QRectF(c.x() - total / 2 + i * (card_w + gap), c.y() - card_h / 2, card_w, card_h)
+            rect = QRectF(
+                c.x() - total / 2 + i * (card_w + gap),
+                c.y() - card_h / 2,
+                card_w,
+                card_h,
+            )
             draw_card(p, rect, table.board[i] if i < len(table.board) else None)
 
         p.setPen(QColor(theme.MUTED))
         p.setFont(theme.font(12, QFont.Weight.Bold))
         top = c.y() - card_h / 2
-        p.drawText(QRectF(c.x() - 150, top - 62, 300, 18), Qt.AlignmentFlag.AlignCenter,
-                   f"HAND {table.hand_no}" if table.hand_no else "READY")
+        p.drawText(
+            QRectF(c.x() - 150, top - 62, 300, 18),
+            Qt.AlignmentFlag.AlignCenter,
+            f"HAND {table.hand_no}" if table.hand_no else "READY",
+        )
         p.setPen(QColor(theme.TEXT))
         p.setFont(theme.font(26, QFont.Weight.Bold))
-        p.drawText(QRectF(c.x() - 150, top - 46, 300, 34), Qt.AlignmentFlag.AlignCenter,
-                   f"Pot {table.pot_total()}" if table.hand_active else "")
+        p.drawText(
+            QRectF(c.x() - 150, top - 46, 300, 34),
+            Qt.AlignmentFlag.AlignCenter,
+            f"Pot {table.pot_total()}" if table.hand_active else "",
+        )
         if self.headline:
             p.setPen(QColor(theme.TEXT_DIM))
             p.setFont(theme.font(14, QFont.Weight.DemiBold))
-            p.drawText(QRectF(c.x() - radius, c.y() + card_h / 2 + 8, 2 * radius, 22),
-                       Qt.AlignmentFlag.AlignCenter, self.headline)
+            p.drawText(
+                QRectF(c.x() - radius, c.y() + card_h / 2 + 8, 2 * radius, 22),
+                Qt.AlignmentFlag.AlignCenter,
+                self.headline,
+            )
 
         ai = table.ai
         if ai.hole:
@@ -123,11 +152,23 @@ class TableView(QWidget):
             small_w = small_h * 0.7
             y = c.y() + radius * 0.48
             for i, card in enumerate(ai.hole):
-                rect = QRectF(c.x() - small_w - 3 + i * (small_w + 6), y - small_h / 2, small_w, small_h)
+                rect = QRectF(
+                    c.x() - small_w - 3 + i * (small_w + 6),
+                    y - small_h / 2,
+                    small_w,
+                    small_h,
+                )
                 draw_card(p, rect, card, self.accent)
 
-    def _draw_seat(self, p: QPainter, player, c: QPointF, d: QPointF, radius: float,
-                   seat_radius: float) -> None:
+    def _draw_seat(
+        self,
+        p: QPainter,
+        player,
+        c: QPointF,
+        d: QPointF,
+        radius: float,
+        seat_radius: float,
+    ) -> None:
         table = self.table
         pos = c + d * seat_radius
         read = self.reads.get(player.pid)
@@ -171,13 +212,18 @@ class TableView(QWidget):
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawEllipse(m, 12, 12)
             p.setFont(theme.font(10 if len(marker) > 1 else 12, QFont.Weight.Bold))
-            p.drawText(QRectF(m.x() - 12, m.y() - 12, 24, 24), Qt.AlignmentFlag.AlignCenter, marker)
+            p.drawText(
+                QRectF(m.x() - 12, m.y() - 12, 24, 24),
+                Qt.AlignmentFlag.AlignCenter,
+                marker,
+            )
 
         block_w, block_h = 160, 64
         x = pos.x() + 26 if right else pos.x() - 26 - block_w
         rect = QRectF(x, pos.y() - block_h / 2, block_w, block_h)
         align = Qt.AlignmentFlag.AlignVCenter | (
-            Qt.AlignmentFlag.AlignLeft if right else Qt.AlignmentFlag.AlignRight)
+            Qt.AlignmentFlag.AlignLeft if right else Qt.AlignmentFlag.AlignRight
+        )
         p.setPen(QColor(theme.TEXT))
         p.setFont(theme.font(15, QFont.Weight.Bold))
         p.drawText(QRectF(rect.x(), rect.y(), block_w, 20), align, player.name)
@@ -194,12 +240,24 @@ class TableView(QWidget):
         if not player.is_ai and read is not None:
             p.setPen(theme.read_color(read.score, self.accent))
             p.setFont(theme.font(17, QFont.Weight.ExtraBold))
-            label = f"bluff {read.score:.0%}" if read.confidence >= 0.15 else "calibrating"
+            label = (
+                f"bluff {read.score:.0%}" if read.confidence >= 0.15 else "calibrating"
+            )
             p.drawText(QRectF(rect.x(), rect.y() + 38, block_w, 24), align, label)
         self._hit[player.pid] = QRectF(pos.x() - 40, pos.y() - 30, 80, 60).united(rect)
 
-        last = next((r for r in reversed(table.history) if r.pid == player.pid
-                     and r.street == int(table.street)), None) if table.hand_active else None
+        last = (
+            next(
+                (
+                    r
+                    for r in reversed(table.history)
+                    if r.pid == player.pid and r.street == int(table.street)
+                ),
+                None,
+            )
+            if table.hand_active
+            else None
+        )
         bet = player.street_bet if table.hand_active else 0
         bet_pos = c + d * (radius - 34)
         if bet or (last and last.action in (Act.CHECK, Act.FOLD)):
@@ -207,12 +265,18 @@ class TableView(QWidget):
             if bet:
                 p.setPen(QColor(self.accent))
                 p.setFont(theme.font(22, QFont.Weight.ExtraBold))
-                p.drawText(QRectF(bet_pos.x() - 60, bet_pos.y() - 16, 120, 28),
-                           Qt.AlignmentFlag.AlignCenter, str(bet))
+                p.drawText(
+                    QRectF(bet_pos.x() - 60, bet_pos.y() - 16, 120, 28),
+                    Qt.AlignmentFlag.AlignCenter,
+                    str(bet),
+                )
             if last:
                 p.setPen(QColor(theme.MUTED))
                 p.setFont(theme.font(11, QFont.Weight.Bold))
                 offset = 14 if bet else -6
-                p.drawText(QRectF(bet_pos.x() - 60, bet_pos.y() + offset, 120, 16),
-                           Qt.AlignmentFlag.AlignCenter, ACTION_WORDS.get(last.action, "").upper())
+                p.drawText(
+                    QRectF(bet_pos.x() - 60, bet_pos.y() + offset, 120, 16),
+                    Qt.AlignmentFlag.AlignCenter,
+                    ACTION_WORDS.get(last.action, "").upper(),
+                )
         p.setOpacity(1.0)

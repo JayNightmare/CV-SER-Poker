@@ -1,4 +1,4 @@
-"""Card encoding: a card is an int ``rank * 4 + suit`` (rank 0 = deuce, 12 = ace)."""
+# * Card encoding: a card is an int ``rank * 4 + suit`` (rank 0 = deuce, 12 = ace)
 
 RANKS = "23456789TJQKA"
 SUITS = "cdhs"

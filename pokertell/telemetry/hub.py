@@ -1,4 +1,4 @@
-"""Glue between devices, seats and tell scores. The UI calls ``tick()`` about once a second."""
+# * Glue between devices, seats and tell scores. The UI calls ``tick()`` about once a second
 
 import logging
 import threading
@@ -55,8 +55,14 @@ def assign_faces(faces: list, seats: list) -> dict:
     if len(faces) == len(seats):
         return {seat.pid: face for seat, face in zip(seats, faces)}
     expected = {seat.pid: (i + 0.5) / len(seats) for i, seat in enumerate(seats)}
-    pairs = sorted(((abs(face.x - x), pid, n) for pid, x in expected.items()
-                    for n, face in enumerate(faces)), key=lambda p: p[0])
+    pairs = sorted(
+        (
+            (abs(face.x - x), pid, n)
+            for pid, x in expected.items()
+            for n, face in enumerate(faces)
+        ),
+        key=lambda p: p[0],
+    )
     taken_pid, taken_face, out = set(), set(), {}
     for _, pid, n in pairs:
         if pid in taken_pid or n in taken_face:
@@ -68,8 +74,15 @@ def assign_faces(faces: list, seats: list) -> dict:
 
 
 class TelemetryHub:
-    def __init__(self, models_dir: Path, weights: Optional[dict] = None, width: int = 640,
-                 height: int = 480, fps: int = 10, enable_audio: bool = True):
+    def __init__(
+        self,
+        models_dir: Path,
+        weights: Optional[dict] = None,
+        width: int = 640,
+        height: int = 480,
+        fps: int = 10,
+        enable_audio: bool = True,
+    ):
         self.models_dir = Path(models_dir)
         self.weights = weights or {"vision": 0.5, "voice": 0.3, "tempo": 0.2}
         self.width, self.height, self.fps = width, height, fps
@@ -112,9 +125,16 @@ class TelemetryHub:
         for key, device in wanted.items():
             if key in self.workers:
                 continue
-            worker = CameraWorker(key, device.node, model, self._on_faces,
-                                  num_faces=1 if key == DEALER else 3,
-                                  width=self.width, height=self.height, fps=self.fps)
+            worker = CameraWorker(
+                key,
+                device.node,
+                model,
+                self._on_faces,
+                num_faces=1 if key == DEALER else 3,
+                width=self.width,
+                height=self.height,
+                fps=self.fps,
+            )
             self.workers[key] = worker
             worker.start()
         if self.enable_audio and self.audio is None:
@@ -133,10 +153,16 @@ class TelemetryHub:
         out = []
         for key in sorted(self.labels, key=lambda k: (k != DEALER, k)):
             worker = self.workers.get(key)
-            out.append(CameraStatus(key, self.labels[key], bool(worker and worker.active),
-                                    worker.measured_fps if worker else 0.0,
-                                    worker.faces_seen if worker else 0,
-                                    worker.error if worker else "not started"))
+            out.append(
+                CameraStatus(
+                    key,
+                    self.labels[key],
+                    bool(worker and worker.active),
+                    worker.measured_fps if worker else 0.0,
+                    worker.faces_seen if worker else 0,
+                    worker.error if worker else "not started",
+                )
+            )
         return out
 
     def active_player_cameras(self) -> int:
@@ -190,14 +216,24 @@ class TelemetryHub:
     def _on_utterance(self, utterance: Utterance) -> None:
         with self.lock:
             self.utterances += 1
-            dealer_frames = [f for f in self.dealer_window.frames
-                             if utterance.start <= f.t <= utterance.end]
-            if (dealer_frames and self.dealer_window.jaw_variance(utterance.start, utterance.end)
-                    > DEALER_TALK_JAW_VAR):
+            dealer_frames = [
+                f
+                for f in self.dealer_window.frames
+                if utterance.start <= f.t <= utterance.end
+            ]
+            if (
+                dealer_frames
+                and self.dealer_window.jaw_variance(utterance.start, utterance.end)
+                > DEALER_TALK_JAW_VAR
+            ):
                 self.discarded_dealer += 1
                 return
             pid = self.actor
-            if pid is None or pid not in self.tells or utterance.end < self.turn_started:
+            if (
+                pid is None
+                or pid not in self.tells
+                or utterance.end < self.turn_started
+            ):
                 return
             self.tells[pid].voice_sample(utterance.vector())
 
@@ -212,8 +248,10 @@ class TelemetryHub:
     def reads(self, now: Optional[float] = None) -> dict:
         now = time.monotonic() if now is None else now
         with self.lock:
-            return {pid: tells.read(self.weights, now - self.windows[pid].last_seen() < 2)
-                    for pid, tells in self.tells.items()}
+            return {
+                pid: tells.read(self.weights, now - self.windows[pid].last_seen() < 2)
+                for pid, tells in self.tells.items()
+            }
 
     def read_for(self, pid: int) -> Read:
         return self.reads().get(pid, Read(NEUTRAL, 0.0, NEUTRAL, NEUTRAL, NEUTRAL))

@@ -1,4 +1,4 @@
-"""Warm charcoal and stone palette, Manrope, line-art styling."""
+# * Warm charcoal and stone palette, Manrope, line-art styling
 
 from PySide6.QtGui import QColor, QFont, QFontDatabase
 
@@ -27,7 +27,9 @@ def load_font(path) -> str:
     global FAMILY
     if path.exists():
         font_id = QFontDatabase.addApplicationFont(str(path))
-        families = QFontDatabase.applicationFontFamilies(font_id) if font_id >= 0 else []
+        families = (
+            QFontDatabase.applicationFontFamilies(font_id) if font_id >= 0 else []
+        )
         if families:
             FAMILY = families[0]
     return FAMILY

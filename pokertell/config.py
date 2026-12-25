@@ -1,4 +1,4 @@
-"""Persisted settings (``config/settings.json``)."""
+# * Persisted settings (``config/settings.json``)
 
 import json
 from dataclasses import asdict, dataclass, field, fields
@@ -16,7 +16,9 @@ FONT_PATH = ROOT / "assets" / "fonts" / "Manrope-Variable.ttf"
 @dataclass
 class Settings:
     accent: str = "#F59E0B"
-    chips: dict = field(default_factory=lambda: {str(k): v for k, v in DEFAULT_CHIPS.items()})
+    chips: dict = field(
+        default_factory=lambda: {str(k): v for k, v in DEFAULT_CHIPS.items()}
+    )
     small_blind: int = 5
     big_blind: int = 10
     starting_stack: int = 1000
@@ -39,7 +41,11 @@ class Settings:
 
     @property
     def weights(self) -> dict:
-        return {"vision": self.weight_vision, "voice": self.weight_voice, "tempo": self.weight_tempo}
+        return {
+            "vision": self.weight_vision,
+            "voice": self.weight_voice,
+            "tempo": self.weight_tempo,
+        }
 
     @classmethod
     def load(cls, path: Path = CONFIG_PATH) -> "Settings":

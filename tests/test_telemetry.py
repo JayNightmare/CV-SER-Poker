@@ -9,7 +9,13 @@ import pytest
 from pokertell.telemetry import devices
 from pokertell.telemetry.audio import RATE, Segmenter, SerModel, Utterance, prosody
 from pokertell.telemetry.face import FaceFrame
-from pokertell.telemetry.hub import DEALER, Seat, TelemetryHub, assign_faces, default_slots
+from pokertell.telemetry.hub import (
+    DEALER,
+    Seat,
+    TelemetryHub,
+    assign_faces,
+    default_slots,
+)
 from pokertell.telemetry.tells import NEUTRAL, PlayerTells
 
 
@@ -55,12 +61,28 @@ def test_baseline_then_stress_raises_score():
     tells = PlayerTells()
     rng = np.random.default_rng(0)
     for _ in range(25):
-        tells.vision_sample({"blink_rate": 15 + rng.normal(0, 2), "brow": 0.1, "lip_press": 0.1,
-                             "head_motion": 1.0, "gaze_shift": 0.05}, on_turn=False)
+        tells.vision_sample(
+            {
+                "blink_rate": 15 + rng.normal(0, 2),
+                "brow": 0.1,
+                "lip_press": 0.1,
+                "head_motion": 1.0,
+                "gaze_shift": 0.05,
+            },
+            on_turn=False,
+        )
     calm = tells.read({"vision": 1.0})
     assert calm.score == NEUTRAL and calm.confidence > 0.4
-    tells.vision_sample({"blink_rate": 40, "brow": 0.3, "lip_press": 0.35,
-                         "head_motion": 4.0, "gaze_shift": 0.2}, on_turn=True)
+    tells.vision_sample(
+        {
+            "blink_rate": 40,
+            "brow": 0.3,
+            "lip_press": 0.35,
+            "head_motion": 4.0,
+            "gaze_shift": 0.2,
+        },
+        on_turn=True,
+    )
     assert tells.read({"vision": 1.0}).score > 0.85
 
 
@@ -100,7 +122,7 @@ def test_prosody_pitch_and_segmenter():
     signal = np.concatenate([silence] * 25 + [tone] + [silence] * 25)
     out = []
     for i in range(0, len(signal), 320):
-        done = seg.feed(signal[i:i + 320], i / RATE)
+        done = seg.feed(signal[i : i + 320], i / RATE)
         if done:
             out.append(done)
     assert len(out) == 1
@@ -141,8 +163,10 @@ def test_ser_rejects_labels_without_both_arousal_classes(tmp_path):
 MODELS = Path(__file__).resolve().parents[1] / "models"
 
 
-@pytest.mark.skipif(not (MODELS / "ser.onnx").exists(),
-                    reason="run `python -m scripts.fetch_ser_model` first")
+@pytest.mark.skipif(
+    not (MODELS / "ser.onnx").exists(),
+    reason="run `python -m scripts.fetch_ser_model` first",
+)
 def test_installed_ser_model_scores_speech_length_audio():
     model = SerModel.load(MODELS)
     assert model is not None

@@ -1,10 +1,11 @@
-"""One thread per camera: grab MJPG frames, run the MediaPipe face landmarker, publish faces."""
+# * One thread per camera: grab MJPG frames, run the MediaPipe face landmarker, publish faces
 
 import logging
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Optional
 
 import cv2
 import numpy as np
@@ -30,9 +31,17 @@ def make_landmarker(model_path: Path, num_faces: int):
 
 
 class CameraWorker:
-    def __init__(self, slot: str, node: str, model_path: Path,
-                 on_faces: Callable[[str, list], None], num_faces: int = 2,
-                 width: int = 640, height: int = 480, fps: int = 10):
+    def __init__(
+        self,
+        slot: str,
+        node: str,
+        model_path: Path,
+        on_faces: Callable[[str, list], None],
+        num_faces: int = 2,
+        width: int = 640,
+        height: int = 480,
+        fps: int = 10,
+    ):
         self.slot = slot
         self.node = node
         self.model_path = model_path
@@ -53,7 +62,9 @@ class CameraWorker:
         if self.running:
             return
         self.running = True
-        self._thread = threading.Thread(target=self._run, name=f"cam-{self.slot}", daemon=True)
+        self._thread = threading.Thread(
+            target=self._run, name=f"cam-{self.slot}", daemon=True
+        )
         self._thread.start()
 
     def stop(self) -> None:
@@ -105,7 +116,10 @@ class CameraWorker:
                     if failures >= 10:
                         cap.release()
                         cap, failures = None, 0
-                        self.active, self.error = False, f"{self.node} stopped delivering frames"
+                        self.active, self.error = (
+                            False,
+                            f"{self.node} stopped delivering frames",
+                        )
                     time.sleep(0.05)
                     continue
                 failures = 0
@@ -115,15 +129,21 @@ class CameraWorker:
                 last_ts = ts
                 rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 result = landmarker.detect_for_video(
-                    mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts)
+                    mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), ts
+                )
                 faces: list[FaceFrame] = []
                 boxes = []
                 for i, landmarks in enumerate(result.face_landmarks):
                     xs = [p.x for p in landmarks]
                     ys = [p.y for p in landmarks]
-                    shapes = result.face_blendshapes[i] if result.face_blendshapes else {}
-                    matrix = (result.facial_transformation_matrixes[i]
-                              if result.facial_transformation_matrixes else None)
+                    shapes = (
+                        result.face_blendshapes[i] if result.face_blendshapes else {}
+                    )
+                    matrix = (
+                        result.facial_transformation_matrixes[i]
+                        if result.facial_transformation_matrixes
+                        else None
+                    )
                     faces.append(face_frame(now, float(np.mean(xs)), shapes, matrix))
                     boxes.append((min(xs), min(ys), max(xs), max(ys)))
                 faces.sort(key=lambda f: f.x)

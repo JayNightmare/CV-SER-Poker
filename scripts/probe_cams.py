@@ -1,7 +1,7 @@
-"""Check every camera: ``python -m scripts.probe_cams [--seconds 3]``.
+# * Check every camera: `python -m scripts.probe_cams [--seconds 3]`
 
-Lists the dealer camera and player cameras (in USB port order, which is the slot order the
-app uses) and measures the real MJPG frame rate of each one.
+"""
+Lists the dealer camera and player cameras (in USB port order, which is the slot order the app uses) and measures the real MJPG frame rate of each one.
 """
 
 import argparse
@@ -41,11 +41,19 @@ def main() -> int:
     parser.add_argument("--fps", type=int, default=10)
     args = parser.parse_args()
     dealer, players = split(discover())
-    print("Dealer camera:", f"{dealer.label}  {measure(dealer.node, args.width, args.height, args.fps, args.seconds)}"
-          if dealer else "none")
+    print(
+        "Dealer camera:",
+        (
+            f"{dealer.label}  {measure(dealer.node, args.width, args.height, args.fps, args.seconds)}"
+            if dealer
+            else "none"
+        ),
+    )
     for slot, device in enumerate(players):
-        print(f"Camera {slot + 1}: {device.label}  "
-              f"{measure(device.node, args.width, args.height, args.fps, args.seconds)}")
+        print(
+            f"Camera {slot + 1}: {device.label}  "
+            f"{measure(device.node, args.width, args.height, args.fps, args.seconds)}"
+        )
     print(f"\n{len(players)}/4 player cameras found")
     return 0 if len(players) >= 4 else 1
 

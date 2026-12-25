@@ -1,12 +1,24 @@
-"""Settings, player editing and showdown dialogs."""
+# * Settings, player editing and showdown dialogs
 
 from dataclasses import replace
 from typing import Optional
 
 from PySide6.QtGui import QColor
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFormLayout,
-                               QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-                               QSpinBox, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDoubleSpinBox,
+    QFormLayout,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ..config import Settings
 from ..poker.cards import card_pretty, parse_cards
@@ -75,11 +87,19 @@ class SettingsDialog(QDialog):
         self.accent_preset = QComboBox()
         self.accent_preset.addItems([*theme.ACCENT_PRESETS, "Custom"])
         self.accent_hex = QLineEdit(settings.accent)
-        preset = next((k for k, v in theme.ACCENT_PRESETS.items()
-                       if v.lower() == settings.accent.lower()), "Custom")
+        preset = next(
+            (
+                k
+                for k, v in theme.ACCENT_PRESETS.items()
+                if v.lower() == settings.accent.lower()
+            ),
+            "Custom",
+        )
         self.accent_preset.setCurrentText(preset)
         self.accent_preset.currentTextChanged.connect(
-            lambda name: name in theme.ACCENT_PRESETS and self.accent_hex.setText(theme.ACCENT_PRESETS[name]))
+            lambda name: name in theme.ACCENT_PRESETS
+            and self.accent_hex.setText(theme.ACCENT_PRESETS[name])
+        )
         left.addRow("Accent", self.accent_preset)
         left.addRow("Accent hex", self.accent_hex)
 
@@ -105,11 +125,16 @@ class SettingsDialog(QDialog):
             value = values[i] if i < len(values) else 0
             spin = _spin(value, 0, 100000, 5)
             spin.setSpecialValueText("unused")
-            color = QLineEdit(settings.chips.get(str(value), "#78716C") if value else "#78716C")
+            color = QLineEdit(
+                settings.chips.get(str(value), "#78716C") if value else "#78716C"
+            )
             color.setMaximumWidth(100)
             swatch = QLabel("●")
-            color.textChanged.connect(lambda text, s=swatch: s.setStyleSheet(
-                f"color: {text}; font-size: 20px;" if QColor(text).isValid() else ""))
+            color.textChanged.connect(
+                lambda text, s=swatch: s.setStyleSheet(
+                    f"color: {text}; font-size: 20px;" if QColor(text).isValid() else ""
+                )
+            )
             color.textChanged.emit(color.text())
             chip_grid.addWidget(spin, i, 0)
             chip_grid.addWidget(color, i, 1)
@@ -173,22 +198,36 @@ class SettingsDialog(QDialog):
             self.error.setText("At least one chip value is needed")
             return
         result = replace(
-            self.settings, accent=self.accent_hex.text(), chips=chips,
-            small_blind=self.sb.value(), big_blind=self.bb.value(),
-            starting_stack=self.stack.value(), mood=self.mood.currentText(),
-            required_cameras=self.required.value(), camera_width=self.width_box.value(),
-            camera_height=self.height_box.value(), camera_fps=self.fps.value(),
-            audio_enabled=self.audio.isChecked(), weight_vision=self.w_vision.value(),
-            weight_voice=self.w_voice.value(), weight_tempo=self.w_tempo.value(),
-            mc_iterations=self.iterations.value(), mc_seconds=self.seconds.value(),
+            self.settings,
+            accent=self.accent_hex.text(),
+            chips=chips,
+            small_blind=self.sb.value(),
+            big_blind=self.bb.value(),
+            starting_stack=self.stack.value(),
+            mood=self.mood.currentText(),
+            required_cameras=self.required.value(),
+            camera_width=self.width_box.value(),
+            camera_height=self.height_box.value(),
+            camera_fps=self.fps.value(),
+            audio_enabled=self.audio.isChecked(),
+            weight_vision=self.w_vision.value(),
+            weight_voice=self.w_voice.value(),
+            weight_tempo=self.w_tempo.value(),
+            mc_iterations=self.iterations.value(),
+            mc_seconds=self.seconds.value(),
         )
         from ..poker.chips import unit
 
         chip_unit = unit(result.chip_values)
-        for name, amount in (("Small blind", result.small_blind), ("Big blind", result.big_blind),
-                             ("Starting chips", result.starting_stack)):
+        for name, amount in (
+            ("Small blind", result.small_blind),
+            ("Big blind", result.big_blind),
+            ("Starting chips", result.starting_stack),
+        ):
             if amount % chip_unit:
-                self.error.setText(f"{name} must be a multiple of the smallest chip unit ({chip_unit})")
+                self.error.setText(
+                    f"{name} must be a multiple of the smallest chip unit ({chip_unit})"
+                )
                 return
         if result.big_blind < result.small_blind:
             self.error.setText("Big blind must be at least the small blind")
@@ -200,8 +239,15 @@ class SettingsDialog(QDialog):
 class PlayerDialog(QDialog):
     """Edit a seat. ``removed`` / ``moved`` tell the caller what else was requested."""
 
-    def __init__(self, player, cameras: int, can_edit_stack: bool, can_move: bool,
-                 chip_unit: int, parent=None):
+    def __init__(
+        self,
+        player,
+        cameras: int,
+        can_edit_stack: bool,
+        can_move: bool,
+        chip_unit: int,
+        parent=None,
+    ):
         super().__init__(parent)
         self.setWindowTitle(player.name)
         self.removed = False
@@ -298,8 +344,12 @@ class ShowdownDialog(QDialog):
         title = QLabel("Showdown")
         title.setProperty("role", "title")
         layout.addWidget(title)
-        board_label = QLabel("Board  " + " ".join(card_pretty(c) for c in board)
-                             + "      AI  " + " ".join(card_pretty(c) for c in ai_hole))
+        board_label = QLabel(
+            "Board  "
+            + " ".join(card_pretty(c) for c in board)
+            + "      AI  "
+            + " ".join(card_pretty(c) for c in ai_hole)
+        )
         board_label.setProperty("role", "muted")
         layout.addWidget(board_label)
         hint = QLabel("Enter each player's cards. Leave blank if they muck.")
@@ -314,7 +364,9 @@ class ShowdownDialog(QDialog):
             entry.setPlaceholderText("e.g. Kd Qs")
             pick = QPushButton("Pick")
             pick.setProperty("role", "link")
-            pick.clicked.connect(lambda _=False, e=entry, n=player.name: self._pick(e, n))
+            pick.clicked.connect(
+                lambda _=False, e=entry, n=player.name: self._pick(e, n)
+            )
             row.addWidget(entry, 1)
             row.addWidget(pick)
             form.addRow(player.name, row)
@@ -337,7 +389,9 @@ class ShowdownDialog(QDialog):
         return used
 
     def _pick(self, entry: QLineEdit, name: str) -> None:
-        picker = CardPicker(f"{name} shows", 2, used=self._used(skip=entry), parent=self)
+        picker = CardPicker(
+            f"{name} shows", 2, used=self._used(skip=entry), parent=self
+        )
         if picker.exec():
             from ..poker.cards import card_str
 

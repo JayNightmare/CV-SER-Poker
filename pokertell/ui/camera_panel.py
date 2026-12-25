@@ -1,4 +1,4 @@
-"""Live camera previews with face boxes and status lines."""
+# * Live camera previews with face boxes and status lines
 
 import cv2
 from PySide6.QtCore import QRectF, Qt, QTimer
@@ -35,26 +35,46 @@ class CameraTile(QWidget):
             return
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         h, w, _ = rgb.shape
-        pixmap = QPixmap.fromImage(QImage(rgb.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy())
+        pixmap = QPixmap.fromImage(
+            QImage(rgb.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy()
+        )
         painter = QPainter(pixmap)
         painter.setPen(QPen(QColor(accent), 3))
         for x0, y0, x1, y1 in boxes:
             painter.drawRect(QRectF(x0 * w, y0 * h, (x1 - x0) * w, (y1 - y0) * h))
         painter.setFont(theme.font(max(14, h // 20)))
         for i, name in enumerate(seats):
-            painter.drawText(QRectF(i * w / max(1, len(seats)), h - h // 10,
-                                    w / max(1, len(seats)), h // 12),
-                             Qt.AlignmentFlag.AlignCenter, name)
+            painter.drawText(
+                QRectF(
+                    i * w / max(1, len(seats)),
+                    h - h // 10,
+                    w / max(1, len(seats)),
+                    h // 12,
+                ),
+                Qt.AlignmentFlag.AlignCenter,
+                name,
+            )
         painter.end()
-        self.image.setPixmap(pixmap.scaled(self.image.size(), Qt.AspectRatioMode.KeepAspectRatio,
-                                           Qt.TransformationMode.SmoothTransformation))
+        self.image.setPixmap(
+            pixmap.scaled(
+                self.image.size(),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+        )
 
 
 class CameraGrid(QWidget):
     """Shows every discovered camera. ``seat_names(slot)`` returns names expected in a camera."""
 
-    def __init__(self, hub: TelemetryHub, seat_names=lambda slot: [], accent=lambda: theme.ACCENT,
-                 columns: int = 3, parent=None):
+    def __init__(
+        self,
+        hub: TelemetryHub,
+        seat_names=lambda slot: [],
+        accent=lambda: theme.ACCENT,
+        columns: int = 3,
+        parent=None,
+    ):
         super().__init__(parent)
         self.hub = hub
         self.seat_names = seat_names
@@ -102,10 +122,15 @@ class CameraGrid(QWidget):
                 slot = int(status.key[3:])
                 tile.title.setText(f"Camera {slot + 1}")
                 seats = self.seat_names(slot)
-            state = (f"live  {status.fps:.0f} fps  {status.faces} face(s)" if status.active
-                     else status.error or "starting")
+            state = (
+                f"live  {status.fps:.0f} fps  {status.faces} face(s)"
+                if status.active
+                else status.error or "starting"
+            )
             dot = theme.OK if status.active else theme.DANGER
-            tile.status.setText(f"<span style='color:{dot}'>●</span> {state}<br>{status.label}")
+            tile.status.setText(
+                f"<span style='color:{dot}'>●</span> {state}<br>{status.label}"
+            )
             worker = self.hub.workers.get(status.key)
             frame, boxes = worker.preview() if worker else (None, [])
             tile.show_frame(frame, boxes, self.accent(), seats)

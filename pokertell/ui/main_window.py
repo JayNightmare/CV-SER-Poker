@@ -1,4 +1,4 @@
-"""Main window: pre-game setup (players + camera gate) and the dealer's game screen."""
+# * Main window: pre-game setup (players + camera gate) and the dealer's game screens
 
 import copy
 import json
@@ -8,9 +8,22 @@ from typing import Optional
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout, QLabel,
-                               QLineEdit, QMainWindow, QMessageBox, QPushButton, QScrollArea,
-                               QSpinBox, QStackedWidget, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QSpinBox,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from ..config import SESSIONS_DIR, Settings
 from ..poker.ai import Decision, Mood, decide, situation_from_table
@@ -24,7 +37,11 @@ from .card_picker import CardPicker
 from .dialogs import AddPlayerDialog, PlayerDialog, SettingsDialog, ShowdownDialog
 from .table_view import TableView
 
-STREET_NAMES = {Street.PREFLOP: "the flop", Street.FLOP: "the turn", Street.TURN: "the river"}
+STREET_NAMES = {
+    Street.PREFLOP: "the flop",
+    Street.FLOP: "the turn",
+    Street.TURN: "the river",
+}
 
 
 def label(text: str = "", role: str = "") -> QLabel:
@@ -51,7 +68,9 @@ class SessionLog:
         self.file = self.path.open("a", encoding="utf-8")
 
     def write(self, kind: str, **data) -> None:
-        self.file.write(json.dumps({"t": time.time(), "event": kind, **data}, default=str) + "\n")
+        self.file.write(
+            json.dumps({"t": time.time(), "event": kind, **data}, default=str) + "\n"
+        )
         self.file.flush()
 
     def close(self) -> None:
@@ -59,8 +78,14 @@ class SessionLog:
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, settings: Settings, hub: TelemetryHub, camera_gate: bool = True,
-                 log: Optional[SessionLog] = None, devices: bool = True):
+    def __init__(
+        self,
+        settings: Settings,
+        hub: TelemetryHub,
+        camera_gate: bool = True,
+        log: Optional[SessionLog] = None,
+        devices: bool = True,
+    ):
         super().__init__()
         self.devices = devices
         self.settings = settings
@@ -98,7 +123,9 @@ class MainWindow(QMainWindow):
 
     def _new_table(self) -> Table:
         s = self.settings
-        return Table(s.small_blind, s.big_blind, unit(s.chip_values), s.ai_name, s.starting_stack)
+        return Table(
+            s.small_blind, s.big_blind, unit(s.chip_values), s.ai_name, s.starting_stack
+        )
 
     def apply_theme(self) -> None:
         theme.ACCENT = self.settings.accent
@@ -122,8 +149,10 @@ class MainWindow(QMainWindow):
         self.hub.set_seats([Seat(p.pid, p.camera_slot, p.camera_pos) for p in humans])
 
     def seat_names(self, slot: int) -> list:
-        seats = sorted((p for p in self.table.players if not p.is_ai and p.camera_slot == slot),
-                       key=lambda p: p.camera_pos)
+        seats = sorted(
+            (p for p in self.table.players if not p.is_ai and p.camera_slot == slot),
+            key=lambda p: p.camera_pos,
+        )
         return [p.name for p in seats]
 
     # ---- setup page -----------------------------------------------------
@@ -138,7 +167,9 @@ class MainWindow(QMainWindow):
         top = QHBoxLayout()
         title_col = QVBoxLayout()
         title_col.addWidget(label("Poker Tell", "title"))
-        title_col.addWidget(label("Seat the table, check every camera, then start.", "muted"))
+        title_col.addWidget(
+            label("Seat the table, check every camera, then start.", "muted")
+        )
         top.addLayout(title_col)
         top.addStretch(1)
         top.addWidget(button("Settings", "link", self.open_settings))
@@ -187,7 +218,9 @@ class MainWindow(QMainWindow):
         cam_head.addStretch(1)
         cam_head.addWidget(button("Rescan", "link", self.rescan))
         right.addLayout(cam_head)
-        self.setup_cameras = CameraGrid(self.hub, self.seat_names, lambda: self.settings.accent, 2)
+        self.setup_cameras = CameraGrid(
+            self.hub, self.seat_names, lambda: self.settings.accent, 2
+        )
         right.addWidget(self.setup_cameras, 1)
         body.addLayout(right, 3)
         outer.addLayout(body, 1)
@@ -212,7 +245,11 @@ class MainWindow(QMainWindow):
         name = self.new_name.text().strip() or f"Player {len(self.table.players)}"
         if len(self.table.players) >= 10:
             return
-        self.table.add_player(name, self.settings.starting_stack - self.settings.starting_stack % self.chip_unit)
+        self.table.add_player(
+            name,
+            self.settings.starting_stack
+            - self.settings.starting_stack % self.chip_unit,
+        )
         self.new_name.clear()
         self.sync_seats()
         self.refresh_setup()
@@ -251,9 +288,25 @@ class MainWindow(QMainWindow):
                 cam = f"camera {player.camera_slot + 1}"
             line.addWidget(label(cam, "muted"))
             if not player.is_ai:
-                line.addWidget(button("↑", "link", lambda _=False, p=player.pid: self._setup_move(p, -1)))
-                line.addWidget(button("↓", "link", lambda _=False, p=player.pid: self._setup_move(p, 1)))
-                line.addWidget(button("✕", "link", lambda _=False, p=player.pid: self._setup_remove(p)))
+                line.addWidget(
+                    button(
+                        "↑",
+                        "link",
+                        lambda _=False, p=player.pid: self._setup_move(p, -1),
+                    )
+                )
+                line.addWidget(
+                    button(
+                        "↓",
+                        "link",
+                        lambda _=False, p=player.pid: self._setup_move(p, 1),
+                    )
+                )
+                line.addWidget(
+                    button(
+                        "✕", "link", lambda _=False, p=player.pid: self._setup_remove(p)
+                    )
+                )
             self.roster.addWidget(row)
         self.roster.addStretch(1)
         self._update_gate()
@@ -263,13 +316,18 @@ class MainWindow(QMainWindow):
         need = self.settings.required_cameras
         humans = len(self.table.players) - 1
         dealer = any(s.key == "dealer" and s.active for s in self.hub.camera_status())
-        parts = [f"{active}/{need} player cameras live", "dealer camera live" if dealer
-                 else "no dealer camera (voice gating off)"]
+        parts = [
+            f"{active}/{need} player cameras live",
+            "dealer camera live" if dealer else "no dealer camera (voice gating off)",
+        ]
         if self.hub.audio is not None:
             audio = self.hub.audio
             if audio.active:
-                parts.append("mic + SER live" if audio.ser is not None
-                             else "mic live, SER missing (run scripts.fetch_ser_model)")
+                parts.append(
+                    "mic + SER live"
+                    if audio.ser is not None
+                    else "mic live, SER missing (run scripts.fetch_ser_model)"
+                )
             else:
                 parts.append(f"mic error: {audio.error}")
         cams_ok = active >= need or not self.camera_gate
@@ -284,7 +342,10 @@ class MainWindow(QMainWindow):
         if not self.devices:
             self.refresh_setup()
             return
-        self.hub.width, self.hub.height = self.settings.camera_width, self.settings.camera_height
+        self.hub.width, self.hub.height = (
+            self.settings.camera_width,
+            self.settings.camera_height,
+        )
         self.hub.fps = self.settings.camera_fps
         self.hub.enable_audio = self.settings.audio_enabled
         self.hub.scan()
@@ -296,8 +357,11 @@ class MainWindow(QMainWindow):
         if not self.start_button.isEnabled():
             return
         self.settings.save()
-        self._write("game_start", players=[(p.pid, p.name, p.stack) for p in self.table.players],
-                    settings=self.settings.__dict__)
+        self._write(
+            "game_start",
+            players=[(p.pid, p.name, p.stack) for p in self.table.players],
+            settings=self.settings.__dict__,
+        )
         self.pages.setCurrentWidget(self.game_page)
         self.refresh()
 
@@ -321,8 +385,12 @@ class MainWindow(QMainWindow):
         self.mood_box.currentTextChanged.connect(self._mood_changed)
         self.mood_box.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         top.addWidget(self.mood_box)
-        for text, slot in (("Add player", self.add_player), ("Cameras", self.show_cameras),
-                           ("Settings", self.open_settings), ("Undo", self.undo)):
+        for text, slot in (
+            ("Add player", self.add_player),
+            ("Cameras", self.show_cameras),
+            ("Settings", self.open_settings),
+            ("Undo", self.undo),
+        ):
             top.addWidget(button(text, "link", slot))
         outer.addLayout(top)
 
@@ -360,8 +428,13 @@ class MainWindow(QMainWindow):
         self.raise_amount.setMinimumWidth(110)
         self.raise_button = button("Raise  R", "", lambda: self.human_act(Act.RAISE))
         self.allin_button = button("All in  A", "", lambda: self.human_act(Act.ALL_IN))
-        for widget in (self.fold_button, self.call_button, self.raise_amount, self.raise_button,
-                       self.allin_button):
+        for widget in (
+            self.fold_button,
+            self.call_button,
+            self.raise_amount,
+            self.raise_button,
+            self.allin_button,
+        ):
             bar.addWidget(widget)
         outer.addLayout(bar)
         return page
@@ -379,7 +452,9 @@ class MainWindow(QMainWindow):
         }
         for key, slot in bindings.items():
             shortcut = QShortcut(QKeySequence(key), self)
-            shortcut.activated.connect(lambda s=slot: self.pages.currentWidget() is self.game_page and s())
+            shortcut.activated.connect(
+                lambda s=slot: self.pages.currentWidget() is self.game_page and s()
+            )
 
     def _mood_changed(self, mood: str) -> None:
         self.settings.mood = mood
@@ -420,7 +495,11 @@ class MainWindow(QMainWindow):
             self.enter_board()
         elif phase == Phase.SHOWDOWN:
             self.enter_showdown()
-        elif phase == Phase.BETTING and self.table.to_act == self.table.ai.pid and self.decision:
+        elif (
+            phase == Phase.BETTING
+            and self.table.to_act == self.table.ai.pid
+            and self.decision
+        ):
             self.execute_ai()
 
     def next_hand_shortcut(self) -> None:
@@ -433,8 +512,13 @@ class MainWindow(QMainWindow):
             self.undo_stack.pop()
             return
         t = self.table
-        self._write("hand_start", button=t.button, sb=t.sb_pid, bb=t.bb_pid,
-                    stacks={p.pid: p.stack + p.total_bet for p in t.players})
+        self._write(
+            "hand_start",
+            button=t.button,
+            sb=t.sb_pid,
+            bb=t.bb_pid,
+            stacks={p.pid: p.stack + p.total_bet for p in t.players},
+        )
         self.refresh()
         if t.phase == Phase.HOLE:
             QTimer.singleShot(0, self.enter_hole)
@@ -453,7 +537,9 @@ class MainWindow(QMainWindow):
     def enter_board(self) -> None:
         needed = self.table.board_cards_needed()
         name = {3: "Flop", 1: "Turn" if len(self.table.board) == 3 else "River"}[needed]
-        picker = CardPicker(name, needed, used=[*self.table.board, *self.table.ai.hole], parent=self)
+        picker = CardPicker(
+            name, needed, used=[*self.table.board, *self.table.ai.hole], parent=self
+        )
         if picker.exec():
             self.apply_board(picker.selected)
 
@@ -467,15 +553,22 @@ class MainWindow(QMainWindow):
 
     def enter_showdown(self) -> None:
         t = self.table
-        dialog = ShowdownDialog(t.showdown_contenders(), t.board, t.ai.hole if t.ai.live else [], self)
+        dialog = ShowdownDialog(
+            t.showdown_contenders(), t.board, t.ai.hole if t.ai.live else [], self
+        )
         if dialog.exec():
             self.apply_showdown(dialog.result_shown)
 
     def apply_showdown(self, shown: dict) -> None:
         self._snapshot()
         if self._guard(lambda: self.table.showdown(shown)):
-            self._write("showdown", shown={pid: [card_str(c) for c in cards] if cards else None
-                                           for pid, cards in shown.items()})
+            self._write(
+                "showdown",
+                shown={
+                    pid: [card_str(c) for c in cards] if cards else None
+                    for pid, cards in shown.items()
+                },
+            )
             self._log_results()
         self.refresh()
 
@@ -497,8 +590,13 @@ class MainWindow(QMainWindow):
         player = t.player(pid)
         read = None if player.is_ai else self.hub.read_for(pid)
         seconds = None if player.is_ai else self.hub.record_decision(pid)
-        self._apply(action, raise_to, read.score if read else None, seconds,
-                    override=player.is_ai)
+        self._apply(
+            action,
+            raise_to,
+            read.score if read else None,
+            seconds,
+            override=player.is_ai,
+        )
 
     def execute_ai(self) -> None:
         d = self.decision
@@ -519,35 +617,64 @@ class MainWindow(QMainWindow):
             return
         extra = {}
         if t.player(pid).is_ai and self.decision is not None:
-            extra = {"ai_command": self.decision.label, "equity": round(self.decision.equity, 3),
-                     "override": override}
-        self._write("action", pid=pid, street=record.street, action=record.action.value,
-                    put_in=record.put_in, to=before + record.put_in, read=read,
-                    seconds=seconds, pot=record.pot_after, **extra)
+            extra = {
+                "ai_command": self.decision.label,
+                "equity": round(self.decision.equity, 3),
+                "override": override,
+            }
+        self._write(
+            "action",
+            pid=pid,
+            street=record.street,
+            action=record.action.value,
+            put_in=record.put_in,
+            to=before + record.put_in,
+            read=read,
+            seconds=seconds,
+            pot=record.pot_after,
+            **extra,
+        )
         if t.phase == Phase.HAND_OVER:
             self._log_results()
         self.refresh()
 
     def _log_results(self) -> None:
-        self._write("hand_end", results=[r.__dict__ for r in self.table.results],
-                    stacks={p.pid: p.stack for p in self.table.players})
+        self._write(
+            "hand_end",
+            results=[r.__dict__ for r in self.table.results],
+            stacks={p.pid: p.stack for p in self.table.players},
+        )
 
     def add_player(self) -> None:
-        dialog = AddPlayerDialog(f"Player {len(self.table.players)}", self.settings.starting_stack,
-                                 self.chip_unit, self)
+        dialog = AddPlayerDialog(
+            f"Player {len(self.table.players)}",
+            self.settings.starting_stack,
+            self.chip_unit,
+            self,
+        )
         if not dialog.exec():
             return
-        player = self.table.add_player(dialog.name.text().strip() or "Player",
-                                       dialog.stack.value() - dialog.stack.value() % self.chip_unit)
-        self._write("player_added", pid=player.pid, name=player.name, stack=player.stack)
+        player = self.table.add_player(
+            dialog.name.text().strip() or "Player",
+            dialog.stack.value() - dialog.stack.value() % self.chip_unit,
+        )
+        self._write(
+            "player_added", pid=player.pid, name=player.name, stack=player.stack
+        )
         self.sync_seats()
         self.refresh()
 
     def edit_player(self, pid: int) -> None:
         t = self.table
         player = t.player(pid)
-        dialog = PlayerDialog(player, self.hub.player_camera_count, not t.hand_active,
-                              not t.hand_active, self.chip_unit, self)
+        dialog = PlayerDialog(
+            player,
+            self.hub.player_camera_count,
+            not t.hand_active,
+            not t.hand_active,
+            self.chip_unit,
+            self,
+        )
         if not dialog.exec():
             return
         if dialog.removed:
@@ -562,15 +689,22 @@ class MainWindow(QMainWindow):
             return
         player.name = dialog.name.text().strip() or player.name
         if not t.hand_active and dialog.stack.value() != player.stack:
-            self._guard(lambda: t.set_stack(pid, dialog.stack.value()
-                                            - dialog.stack.value() % self.chip_unit))
+            self._guard(
+                lambda: t.set_stack(
+                    pid, dialog.stack.value() - dialog.stack.value() % self.chip_unit
+                )
+            )
             if player.stack:
                 player.sitting_out = False
         slot, pos = dialog.camera
         if slot == "auto":
             player.camera_manual = False
         else:
-            player.camera_manual, player.camera_slot, player.camera_pos = True, slot, pos
+            player.camera_manual, player.camera_slot, player.camera_pos = (
+                True,
+                slot,
+                pos,
+            )
         if dialog.moved:
             self._guard(lambda: t.move_player(pid, dialog.moved))
         self.sync_seats()
@@ -588,7 +722,9 @@ class MainWindow(QMainWindow):
             self.table.small_blind = self.settings.small_blind
             self.table.big_blind = self.settings.big_blind
             self.table.chip_unit = self.chip_unit
-        if old.starting_stack != self.settings.starting_stack and hasattr(self, "start_stack"):
+        if old.starting_stack != self.settings.starting_stack and hasattr(
+            self, "start_stack"
+        ):
             self.start_stack.blockSignals(True)
             self.start_stack.setValue(self.settings.starting_stack)
             self.start_stack.blockSignals(False)
@@ -609,7 +745,10 @@ class MainWindow(QMainWindow):
             head.addStretch(1)
             head.addWidget(button("Rescan", "link", self.rescan))
             layout.addLayout(head)
-            layout.addWidget(CameraGrid(self.hub, self.seat_names, lambda: self.settings.accent, 3), 1)
+            layout.addWidget(
+                CameraGrid(self.hub, self.seat_names, lambda: self.settings.accent, 3),
+                1,
+            )
             window.resize(1000, 620)
             self.camera_window = window
         self.camera_window.show()
@@ -636,11 +775,16 @@ class MainWindow(QMainWindow):
         try:
             if t.phase != Phase.BETTING or t.to_act != t.ai.pid:
                 return
-            reads = {pid: (r.score, r.confidence) for pid, r in self.hub.reads().items()}
+            reads = {
+                pid: (r.score, r.confidence) for pid, r in self.hub.reads().items()
+            }
             situation = situation_from_table(t, reads)
-            self.decision = decide(situation, Mood(self.settings.mood),
-                                   iterations=self.settings.mc_iterations,
-                                   time_budget=self.settings.mc_seconds)
+            self.decision = decide(
+                situation,
+                Mood(self.settings.mood),
+                iterations=self.settings.mc_iterations,
+                time_budget=self.settings.mc_seconds,
+            )
         finally:
             self.thinking = False
         self.refresh()
@@ -655,15 +799,24 @@ class MainWindow(QMainWindow):
             self._paint_table()
 
     def _paint_table(self, headline: str = "") -> None:
-        self.table_view.show_state(self.table, self.hub.reads(), self.settings.accent,
-                                   headline or getattr(self, "_headline", ""))
+        self.table_view.show_state(
+            self.table,
+            self.hub.reads(),
+            self.settings.accent,
+            headline or getattr(self, "_headline", ""),
+        )
 
     def refresh(self) -> None:
         if not hasattr(self, "table_view"):
             return
         t = self.table
-        human_actor = (t.to_act if t.phase == Phase.BETTING and t.to_act is not None
-                       and not t.player(t.to_act).is_ai else None)
+        human_actor = (
+            t.to_act
+            if t.phase == Phase.BETTING
+            and t.to_act is not None
+            and not t.player(t.to_act).is_ai
+            else None
+        )
         self.hub.set_actor(human_actor)
         self._maybe_think()
         self.hand_label.setText(f"Hand {t.hand_no}" if t.hand_no else "Ready")
@@ -671,8 +824,14 @@ class MainWindow(QMainWindow):
         self._update_action_bar()
         self._paint_table()
 
-    def _set_banner(self, kicker: str, title: str, detail: str, button_text: str,
-                    enabled: bool = True) -> None:
+    def _set_banner(
+        self,
+        kicker: str,
+        title: str,
+        detail: str,
+        button_text: str,
+        enabled: bool = True,
+    ) -> None:
         self.banner_kicker.setText(kicker)
         self.banner_title.setText(title)
         self.banner_detail.setText(detail)
@@ -685,34 +844,57 @@ class MainWindow(QMainWindow):
         ai = t.ai
         self._headline = ""
         if t.phase == Phase.SETUP:
-            self._set_banner("Ready", "Start the first hand",
-                             "The button starts with the AI. Blinds "
-                             f"{t.small_blind}/{t.big_blind}.", "Start hand  N")
+            self._set_banner(
+                "Ready",
+                "Start the first hand",
+                "The button starts with the AI. Blinds "
+                f"{t.small_blind}/{t.big_blind}.",
+                "Start hand  N",
+            )
         elif t.phase == Phase.HAND_OVER:
             lines = []
             for result in t.results:
-                names = ", ".join(t.player(pid).name for pid in result.winners if self._has(pid))
+                names = ", ".join(
+                    t.player(pid).name for pid in result.winners if self._has(pid)
+                )
                 hand = f" with {result.hand_name}" if result.hand_name else ""
-                lines.append(f"{names} win{'s' if len(result.winners) == 1 else ''} "
-                             f"{result.amount}{hand}")
-            self._set_banner("Hand over", lines[0] if lines else "Hand over",
-                             "   ".join(lines[1:]) + "  Push the pot, then start the next hand.",
-                             "Next hand  N")
+                lines.append(
+                    f"{names} win{'s' if len(result.winners) == 1 else ''} "
+                    f"{result.amount}{hand}"
+                )
+            self._set_banner(
+                "Hand over",
+                lines[0] if lines else "Hand over",
+                "   ".join(lines[1:]) + "  Push the pot, then start the next hand.",
+                "Next hand  N",
+            )
         elif t.phase == Phase.HOLE:
-            self._set_banner("Deal", "Deal two cards to every player",
-                             "Then enter the AI's two cards. Only the dealer sees this screen.",
-                             "Enter AI cards  ⏎")
+            self._set_banner(
+                "Deal",
+                "Deal two cards to every player",
+                "Then enter the AI's two cards. Only the dealer sees this screen.",
+                "Enter AI cards  ⏎",
+            )
         elif t.phase == Phase.BOARD:
             needed = t.board_cards_needed()
             street = STREET_NAMES.get(t.street, "the board")
-            self._set_banner("Deal", f"Burn one, deal {street}",
-                             f"Enter the {needed} new card{'s' if needed > 1 else ''}.",
-                             f"Enter {street.split()[-1]}  ⏎")
+            self._set_banner(
+                "Deal",
+                f"Burn one, deal {street}",
+                f"Enter the {needed} new card{'s' if needed > 1 else ''}.",
+                f"Enter {street.split()[-1]}  ⏎",
+            )
         elif t.phase == Phase.SHOWDOWN:
-            self._set_banner("Showdown", "Players show their cards",
-                             "AI shows " + " ".join(card_pretty(c) for c in ai.hole)
-                             if ai.live else "Enter each hand that is shown.",
-                             "Enter hands  ⏎")
+            self._set_banner(
+                "Showdown",
+                "Players show their cards",
+                (
+                    "AI shows " + " ".join(card_pretty(c) for c in ai.hole)
+                    if ai.live
+                    else "Enter each hand that is shown."
+                ),
+                "Enter hands  ⏎",
+            )
         elif t.to_act == ai.pid:
             d = self.decision
             if d is None:
@@ -721,23 +903,41 @@ class MainWindow(QMainWindow):
                 chips = ""
                 if d.put_in:
                     try:
-                        chips = "Push " + breakdown_text(d.put_in, self.settings.chip_values) + ".  "
+                        chips = (
+                            "Push "
+                            + breakdown_text(d.put_in, self.settings.chip_values)
+                            + ".  "
+                        )
                     except ValueError:
                         chips = f"Push {d.put_in}.  "
-                say = {Act.FOLD: "Fold the AI's cards face down.", Act.CHECK: "Tap the table.",
-                       Act.CALL: "Say “call”.", Act.BET: "Say the bet.", Act.RAISE: "Say the raise.",
-                       Act.ALL_IN: "Say “all in”."}[d.action]
-                self._set_banner(f"AI command   ·   {self.settings.mood.lower()}", d.label,
-                                 f"{chips}{say}   " + "  ·  ".join(d.reasons)
-                                 + "   (Use the buttons below to override.)", "Done  ⏎")
+                say = {
+                    Act.FOLD: "Fold the AI's cards face down.",
+                    Act.CHECK: "Tap the table.",
+                    Act.CALL: "Say “call”.",
+                    Act.BET: "Say the bet.",
+                    Act.RAISE: "Say the raise.",
+                    Act.ALL_IN: "Say “all in”.",
+                }[d.action]
+                self._set_banner(
+                    f"AI command   ·   {self.settings.mood.lower()}",
+                    d.label,
+                    f"{chips}{say}   "
+                    + "  ·  ".join(d.reasons)
+                    + "   (Use the buttons below to override.)",
+                    "Done  ⏎",
+                )
         else:
             player = t.player(t.to_act)
             legal = t.legal()
             read = self.hub.read_for(player.pid)
             text = f"{legal.to_call} to call" if legal.to_call else "can check"
-            self._set_banner(f"Watching {player.name}",
-                             f"{player.name} to act", f"{text}. Read {read.score:.0%} "
-                             f"(confidence {read.confidence:.0%}). Enter what they do below.", "")
+            self._set_banner(
+                f"Watching {player.name}",
+                f"{player.name} to act",
+                f"{text}. Read {read.score:.0%} "
+                f"(confidence {read.confidence:.0%}). Enter what they do below.",
+                "",
+            )
         self.banner.setStyle(self.banner.style())
 
     def _has(self, pid: int) -> bool:
@@ -746,16 +946,25 @@ class MainWindow(QMainWindow):
     def _update_action_bar(self) -> None:
         t = self.table
         active = t.phase == Phase.BETTING and t.to_act is not None
-        for widget in (self.fold_button, self.call_button, self.raise_amount, self.raise_button,
-                       self.allin_button):
+        for widget in (
+            self.fold_button,
+            self.call_button,
+            self.raise_amount,
+            self.raise_button,
+            self.allin_button,
+        ):
             widget.setEnabled(active)
         if not active:
             self.actor_label.setText("")
             return
         player = t.player(t.to_act)
         legal = t.legal()
-        self.actor_label.setText(f"{player.name}" + ("  (override)" if player.is_ai else ""))
-        self.call_button.setText(f"Call {legal.to_call}  C" if legal.to_call else "Check  C")
+        self.actor_label.setText(
+            f"{player.name}" + ("  (override)" if player.is_ai else "")
+        )
+        self.call_button.setText(
+            f"Call {legal.to_call}  C" if legal.to_call else "Check  C"
+        )
         self.raise_button.setText(("Bet" if legal.is_bet else "Raise to") + "  R")
         self.raise_button.setEnabled(legal.can_raise)
         self.raise_amount.setEnabled(legal.can_raise)

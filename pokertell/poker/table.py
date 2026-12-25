@@ -1,8 +1,7 @@
-"""No-limit Texas Hold'em table state for a dealer-run game.
+# * No-limit Texas Hold'em table state for a dealer-run game
 
-The dealer records every human action; the AI seat (always index 0, the
-dealer's position) is played by the dealer following the AI's commands.
-Seat order in ``players`` is clockwise starting from the AI.
+"""
+The dealer records every human action; the AI seat (always index 0, the dealer's position) is played by the dealer following the AI's commands. Seat order in ``players`` is clockwise starting from the AI.
 """
 
 from dataclasses import dataclass, field
@@ -110,8 +109,14 @@ class Legal:
 
 
 class Table:
-    def __init__(self, small_blind: int = 5, big_blind: int = 10, chip_unit: int = 5,
-                 ai_name: str = "AI", ai_stack: int = 1000):
+    def __init__(
+        self,
+        small_blind: int = 5,
+        big_blind: int = 10,
+        chip_unit: int = 5,
+        ai_name: str = "AI",
+        ai_stack: int = 1000,
+    ):
         self.small_blind = small_blind
         self.big_blind = big_blind
         self.chip_unit = chip_unit
@@ -184,7 +189,10 @@ class Table:
         target = index + delta
         if index == 0 or not 1 <= target < len(self.players):
             return
-        self.players[index], self.players[target] = self.players[target], self.players[index]
+        self.players[index], self.players[target] = (
+            self.players[target],
+            self.players[index],
+        )
 
     def set_stack(self, pid: int, stack: int) -> None:
         if self.hand_active:
@@ -196,7 +204,9 @@ class Table:
 
     def _check_amount(self, amount: int) -> None:
         if amount < 0 or amount % self.chip_unit:
-            raise ValueError(f"Amount must be a non-negative multiple of {self.chip_unit}")
+            raise ValueError(
+                f"Amount must be a non-negative multiple of {self.chip_unit}"
+            )
 
     # ---- hand flow -----------------------------------------------------
 
@@ -275,9 +285,11 @@ class Table:
         player = self.player(self.to_act)
         to_call = min(self.current_bet - player.street_bet, player.stack)
         max_to = player.street_bet + player.stack
-        floor = self.current_bet + self.min_raise if self.current_bet else self.big_blind
+        floor = (
+            self.current_bet + self.min_raise if self.current_bet else self.big_blind
+        )
         others_can_act = any(p.can_act and p.pid != player.pid for p in self.players)
-        can_raise = (player.can_raise and player.stack > to_call and others_can_act)
+        can_raise = player.can_raise and player.stack > to_call and others_can_act
         return Legal(
             to_call=to_call,
             can_check=to_call == 0,
@@ -287,8 +299,13 @@ class Table:
             is_bet=self.current_bet == 0,
         )
 
-    def act(self, action: Act, raise_to: Optional[int] = None, read: Optional[float] = None,
-            decision_seconds: Optional[float] = None) -> ActionRecord:
+    def act(
+        self,
+        action: Act,
+        raise_to: Optional[int] = None,
+        read: Optional[float] = None,
+        decision_seconds: Optional[float] = None,
+    ) -> ActionRecord:
         if self.phase != Phase.BETTING or self.to_act is None:
             raise ValueError("No player is due to act")
         player = self.player(self.to_act)
@@ -297,7 +314,9 @@ class Table:
             if player.stack <= legal.to_call or not legal.can_raise:
                 action = Act.CALL
             else:
-                action, raise_to = (Act.BET if legal.is_bet else Act.RAISE), legal.max_raise_to
+                action, raise_to = (
+                    Act.BET if legal.is_bet else Act.RAISE
+                ), legal.max_raise_to
 
         put_in = 0
         if action == Act.FOLD:
@@ -315,7 +334,9 @@ class Table:
             if raise_to is None:
                 raise ValueError("A bet or raise needs an amount")
             if raise_to > legal.max_raise_to:
-                raise ValueError(f"{player.name} only has {legal.max_raise_to} in total")
+                raise ValueError(
+                    f"{player.name} only has {legal.max_raise_to} in total"
+                )
             is_all_in = raise_to == legal.max_raise_to
             if raise_to < legal.min_raise_to and not is_all_in:
                 raise ValueError(f"Minimum is {legal.min_raise_to}")
@@ -340,8 +361,17 @@ class Table:
             raise ValueError(f"Unsupported action {action}")
 
         player.acted = True
-        record = ActionRecord(self.hand_no, int(self.street), player.pid, action, put_in,
-                              player.street_bet, self.pot_total(), read, decision_seconds)
+        record = ActionRecord(
+            self.hand_no,
+            int(self.street),
+            player.pid,
+            action,
+            put_in,
+            player.street_bet,
+            self.pot_total(),
+            read,
+            decision_seconds,
+        )
         self.history.append(record)
         self._after_change(previous_index=self.index_of(player.pid))
         return record
@@ -380,11 +410,15 @@ class Table:
     def pots(self) -> list[Pot]:
         contributions = {p.pid: p.total_bet for p in self.players if p.total_bet}
         live = [p.pid for p in self.players if p.live]
-        levels = sorted({contributions.get(pid, 0) for pid in live if contributions.get(pid, 0)})
+        levels = sorted(
+            {contributions.get(pid, 0) for pid in live if contributions.get(pid, 0)}
+        )
         pots: list[Pot] = []
         previous = 0
         for level in levels:
-            amount = sum(min(c, level) - min(c, previous) for c in contributions.values())
+            amount = sum(
+                min(c, level) - min(c, previous) for c in contributions.values()
+            )
             eligible = [pid for pid in live if contributions.get(pid, 0) >= level]
             if pots and pots[-1].eligible == eligible:
                 pots[-1].amount += amount
@@ -401,8 +435,17 @@ class Table:
 
     def _post(self, player: Player, amount: int, kind: Act) -> None:
         put_in = self._put(player, min(amount, player.stack))
-        self.history.append(ActionRecord(self.hand_no, int(self.street), player.pid, kind,
-                                         put_in, player.street_bet, self.pot_total()))
+        self.history.append(
+            ActionRecord(
+                self.hand_no,
+                int(self.street),
+                player.pid,
+                kind,
+                put_in,
+                player.street_bet,
+                self.pot_total(),
+            )
+        )
 
     def _put(self, player: Player, amount: int) -> int:
         amount = min(amount, player.stack)
@@ -444,7 +487,9 @@ class Table:
         count = len(self.players)
         for offset in range(1, count + 1):
             candidate = self.players[(index + offset) % count]
-            if candidate.can_act and (not candidate.acted or candidate.street_bet < self.current_bet):
+            if candidate.can_act and (
+                not candidate.acted or candidate.street_bet < self.current_bet
+            ):
                 return candidate.pid
         return None
 
@@ -482,19 +527,32 @@ class Table:
 
     def _fold_out(self, player: Player) -> None:
         player.folded = True
-        self.history.append(ActionRecord(self.hand_no, int(self.street), player.pid, Act.FOLD,
-                                         0, player.street_bet, self.pot_total()))
+        self.history.append(
+            ActionRecord(
+                self.hand_no,
+                int(self.street),
+                player.pid,
+                Act.FOLD,
+                0,
+                player.street_bet,
+                self.pot_total(),
+            )
+        )
 
     def _award(self, scores: dict) -> None:
         self.results = []
         button_index = self.index_of(self.button) if self.button is not None else 0
-        clockwise = self.players[button_index + 1:] + self.players[:button_index + 1]
+        clockwise = self.players[button_index + 1 :] + self.players[: button_index + 1]
         for pot in self.pots():
             contenders = [pid for pid in pot.eligible if pid in scores]
             if not contenders:
                 contenders = list(pot.eligible)
             best = max(scores.get(pid, 0) for pid in contenders)
-            winners = [p.pid for p in clockwise if p.pid in contenders and scores.get(p.pid, 0) == best]
+            winners = [
+                p.pid
+                for p in clockwise
+                if p.pid in contenders and scores.get(p.pid, 0) == best
+            ]
             units, remainder = divmod(pot.amount // self.chip_unit, len(winners))
             shares = {}
             for index, pid in enumerate(winners):
@@ -505,7 +563,9 @@ class Table:
             for pid, share in shares.items():
                 self.player(pid).stack += share
             hand_name = describe(best) if len(pot.eligible) > 1 and best else ""
-            self.results.append(PotResult(pot.amount, pot.eligible, winners, shares, hand_name))
+            self.results.append(
+                PotResult(pot.amount, pot.eligible, winners, shares, hand_name)
+            )
         for player in self.players:
             player.total_bet = 0
             player.street_bet = 0

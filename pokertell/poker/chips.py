@@ -1,4 +1,4 @@
-"""Chip denominations, rounding, and the physical chip breakdown for the dealer."""
+# * Chip denominations, rounding, and the physical chip breakdown for the dealer
 
 import math
 

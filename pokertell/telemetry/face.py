@@ -1,4 +1,4 @@
-"""Per-frame facial features from MediaPipe blendshapes, rolled up into 1 Hz windows."""
+# * Per-frame facial features from MediaPipe blendshapes, rolled up into 1 Hz windows
 
 import math
 from collections import deque
@@ -28,8 +28,11 @@ def _get(shapes: dict, *names: str) -> float:
 
 def face_frame(t: float, x: float, blendshapes, matrix=None) -> FaceFrame:
     """``blendshapes`` is a MediaPipe category list or a ``{name: score}`` dict."""
-    shapes = blendshapes if isinstance(blendshapes, dict) else {
-        c.category_name: c.score for c in blendshapes}
+    shapes = (
+        blendshapes
+        if isinstance(blendshapes, dict)
+        else {c.category_name: c.score for c in blendshapes}
+    )
     yaw = pitch = roll = 0.0
     if matrix is not None:
         m = np.asarray(matrix, dtype=float)[:3, :3]
@@ -37,14 +40,24 @@ def face_frame(t: float, x: float, blendshapes, matrix=None) -> FaceFrame:
         pitch = math.degrees(math.atan2(m[2, 1], m[2, 2]))
         roll = math.degrees(math.atan2(m[1, 0], m[0, 0]))
     return FaceFrame(
-        t=t, x=x,
+        t=t,
+        x=x,
         blink=_get(shapes, "eyeBlinkLeft", "eyeBlinkRight"),
-        brow=max(_get(shapes, "browDownLeft", "browDownRight"), shapes.get("browInnerUp", 0.0)),
-        lip_press=max(_get(shapes, "mouthPressLeft", "mouthPressRight"),
-                      shapes.get("mouthRollLower", 0.0)),
-        gaze_x=_get(shapes, "eyeLookOutLeft", "eyeLookInRight") - _get(shapes, "eyeLookInLeft", "eyeLookOutRight"),
-        gaze_y=_get(shapes, "eyeLookUpLeft", "eyeLookUpRight") - _get(shapes, "eyeLookDownLeft", "eyeLookDownRight"),
-        yaw=yaw, pitch=pitch, roll=roll,
+        brow=max(
+            _get(shapes, "browDownLeft", "browDownRight"),
+            shapes.get("browInnerUp", 0.0),
+        ),
+        lip_press=max(
+            _get(shapes, "mouthPressLeft", "mouthPressRight"),
+            shapes.get("mouthRollLower", 0.0),
+        ),
+        gaze_x=_get(shapes, "eyeLookOutLeft", "eyeLookInRight")
+        - _get(shapes, "eyeLookInLeft", "eyeLookOutRight"),
+        gaze_y=_get(shapes, "eyeLookUpLeft", "eyeLookUpRight")
+        - _get(shapes, "eyeLookDownLeft", "eyeLookDownRight"),
+        yaw=yaw,
+        pitch=pitch,
+        roll=roll,
         jaw_open=shapes.get("jawOpen", 0.0),
     )
 

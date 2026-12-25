@@ -1,16 +1,25 @@
-"""Fast-enough pure Python 5-7 card Texas Hold'em evaluator.
+# * Fast-enough pure Python 5-7 card Texas Hold'em evaluator
 
-``evaluate`` returns an int where higher is better: the hand category sits in
-bits 20+ and up to five tie-break ranks occupy 4 bits each below it.
+"""
+`evaluate` returns an int where higher is better: the hand category sits in bits 20+ and up to five tie-break ranks occupy 4 bits each below it.
 """
 
 CATEGORY_NAMES = (
-    "High card", "Pair", "Two pair", "Trips", "Straight",
-    "Flush", "Full house", "Quads", "Straight flush",
+    "High card",
+    "Pair",
+    "Two pair",
+    "Trips",
+    "Straight",
+    "Flush",
+    "Full house",
+    "Quads",
+    "Straight flush",
 )
 
 _POPCOUNT = [bin(mask).count("1") for mask in range(1 << 13)]
-_RANKS_DESC = [tuple(r for r in range(12, -1, -1) if mask >> r & 1) for mask in range(1 << 13)]
+_RANKS_DESC = [
+    tuple(r for r in range(12, -1, -1) if mask >> r & 1) for mask in range(1 << 13)
+]
 
 
 def _straight_high(mask: int) -> int:

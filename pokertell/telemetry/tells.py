@@ -1,15 +1,23 @@
-"""Per-player baselines and baseline-relative tell scores.
+# * Per-player baselines and baseline-relative tell scores.
 
-A tell score is how far a player currently sits above their *own* calm baseline,
-squashed to 0..1. It is a stress/arousal signal, not a lie detector.
+"""
+A tell score is how far a player currently sits above their *own* calm baseline, squashed to 0..1. It is a stress/arousal signal, not a lie detector.
 """
 
 import math
 from dataclasses import dataclass, field
 
 STD_FLOOR = {
-    "blink_rate": 4.0, "brow": 0.04, "lip_press": 0.04, "head_motion": 1.0, "gaze_shift": 0.03,
-    "f0_mean": 1.0, "f0_std": 0.5, "energy": 2.0, "ser_arousal": 1.0, "decision_time": 1.5,
+    "blink_rate": 4.0,
+    "brow": 0.04,
+    "lip_press": 0.04,
+    "head_motion": 1.0,
+    "gaze_shift": 0.03,
+    "f0_mean": 1.0,
+    "f0_std": 0.5,
+    "energy": 2.0,
+    "ser_arousal": 1.0,
+    "decision_time": 1.5,
 }
 NEUTRAL = 0.12  # sigmoid(2 * (0 - 1)): a perfectly baseline player
 
@@ -57,8 +65,11 @@ class Channel:
         self.samples += 1
 
     def measure(self, vector: dict) -> float:
-        zs = [self.baseline[k].z(v, STD_FLOOR.get(k, 0.1))
-              for k, v in vector.items() if k in self.baseline and self.baseline[k].n >= 2]
+        zs = [
+            self.baseline[k].z(v, STD_FLOOR.get(k, 0.1))
+            for k, v in vector.items()
+            if k in self.baseline and self.baseline[k].n >= 2
+        ]
         self.score = stress(zs)
         return self.score
 
@@ -112,5 +123,11 @@ class PlayerTells:
         mass = sum(cw for _, cw, _ in effective)
         total = sum(w for *_, w in effective) or 1.0
         score = sum(s * cw for s, cw, _ in effective) / mass if mass else NEUTRAL
-        return Read(score=score, confidence=mass / total, vision=self.vision.score,
-                    voice=self.voice.score, tempo=self.tempo.score, face_visible=face_visible)
+        return Read(
+            score=score,
+            confidence=mass / total,
+            vision=self.vision.score,
+            voice=self.voice.score,
+            tempo=self.tempo.score,
+            face_visible=face_visible,
+        )

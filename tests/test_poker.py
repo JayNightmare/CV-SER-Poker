@@ -2,7 +2,13 @@ import random
 
 import pytest
 
-from pokertell.poker.ai import Mood, OpponentView, Situation, decide, situation_from_table
+from pokertell.poker.ai import (
+    Mood,
+    OpponentView,
+    Situation,
+    decide,
+    situation_from_table,
+)
 from pokertell.poker.cards import parse_cards
 from pokertell.poker.chips import breakdown
 from pokertell.poker.equity import OpponentRange, equity
@@ -14,30 +20,49 @@ def cat(text):
     return CATEGORY_NAMES[category(evaluate(parse_cards(text)))].lower()
 
 
-@pytest.mark.parametrize("hand, expected", [
-    ("Ah Kh Qh Jh 10h 2c 3d", "straight flush"),
-    ("Ah 2c 3d 4s 5h 9c Kd", "straight"),
-    ("9h 9c 9d 4s 4h 2c Kd", "full house"),
-    ("2h 7h 9h Jh Kh Ac Ad", "flush"),
-    ("Ac Ad Kc Kd Qs Qh 2c", "two pair"),
-])
+@pytest.mark.parametrize(
+    "hand, expected",
+    [
+        ("Ah Kh Qh Jh 10h 2c 3d", "straight flush"),
+        ("Ah 2c 3d 4s 5h 9c Kd", "straight"),
+        ("9h 9c 9d 4s 4h 2c Kd", "full house"),
+        ("2h 7h 9h Jh Kh Ac Ad", "flush"),
+        ("Ac Ad Kc Kd Qs Qh 2c", "two pair"),
+    ],
+)
 def test_categories(hand, expected):
     assert cat(hand) == expected
 
 
 def test_kicker_and_wheel_ordering():
-    assert evaluate(parse_cards("Ah Ad Kc 7s 4d")) > evaluate(parse_cards("Ah Ad Qc 7s 4d"))
-    assert evaluate(parse_cards("2c 3d 4h 5s 6c")) > evaluate(parse_cards("Ac 2d 3h 4s 5c"))
+    assert evaluate(parse_cards("Ah Ad Kc 7s 4d")) > evaluate(
+        parse_cards("Ah Ad Qc 7s 4d")
+    )
+    assert evaluate(parse_cards("2c 3d 4h 5s 6c")) > evaluate(
+        parse_cards("Ac 2d 3h 4s 5c")
+    )
 
 
 def test_equity_aces_vs_random():
-    result = equity(parse_cards("As Ah"), [], [OpponentRange()], iterations=4000,
-                    time_budget=5, rng=random.Random(1))
+    result = equity(
+        parse_cards("As Ah"),
+        [],
+        [OpponentRange()],
+        iterations=4000,
+        time_budget=5,
+        rng=random.Random(1),
+    )
     assert 0.82 < result.equity < 0.88
 
 
 def test_chip_breakdown():
-    assert breakdown(185, [5, 10, 20, 50, 100]) == [(100, 1), (50, 1), (20, 1), (10, 1), (5, 1)]
+    assert breakdown(185, [5, 10, 20, 50, 100]) == [
+        (100, 1),
+        (50, 1),
+        (20, 1),
+        (10, 1),
+        (5, 1),
+    ]
 
 
 def make_table(n=3, stack=1000):
@@ -175,31 +200,55 @@ def test_button_rotates():
 def situation(hole, board, to_call, pot, opponents=1, current_bet=None):
     current_bet = to_call if current_bet is None else current_bet
     return Situation(
-        hole=parse_cards(hole), board=parse_cards(board), street=Street.FLOP, pot=pot,
-        to_call=to_call, current_bet=current_bet, street_bet=0,
-        min_raise_to=max(10, current_bet * 2), max_raise_to=1000, can_raise=True,
-        big_blind=10, chip_unit=5,
-        opponents=[OpponentView(i, f"P{i}", preflop="call", aggressive_this_street=bool(to_call))
-                   for i in range(1, opponents + 1)],
+        hole=parse_cards(hole),
+        board=parse_cards(board),
+        street=Street.FLOP,
+        pot=pot,
+        to_call=to_call,
+        current_bet=current_bet,
+        street_bet=0,
+        min_raise_to=max(10, current_bet * 2),
+        max_raise_to=1000,
+        can_raise=True,
+        big_blind=10,
+        chip_unit=5,
+        opponents=[
+            OpponentView(
+                i, f"P{i}", preflop="call", aggressive_this_street=bool(to_call)
+            )
+            for i in range(1, opponents + 1)
+        ],
     )
 
 
 def test_dud_hand_folds_to_a_bet():
     for mood in Mood:
-        decision = decide(situation("5c 7d", "Ah Ks 3c", to_call=60, pot=120), mood,
-                          rng=random.Random(2), time_budget=2)
+        decision = decide(
+            situation("5c 7d", "Ah Ks 3c", to_call=60, pot=120),
+            mood,
+            rng=random.Random(2),
+            time_budget=2,
+        )
         assert decision.action == Act.FOLD, mood
 
 
 def test_dud_hand_never_value_bets():
-    decision = decide(situation("5c 7d", "Ah Ks 3c", to_call=0, pot=60, opponents=3),
-                      Mood.CONSERVATIVE, rng=random.Random(2), time_budget=2)
+    decision = decide(
+        situation("5c 7d", "Ah Ks 3c", to_call=0, pot=60, opponents=3),
+        Mood.CONSERVATIVE,
+        rng=random.Random(2),
+        time_budget=2,
+    )
     assert decision.action == Act.CHECK
 
 
 def test_nuts_raise():
-    decision = decide(situation("Ah Ad", "As Ac Kd", to_call=40, pot=100), Mood.NEUTRAL,
-                      rng=random.Random(3), time_budget=2)
+    decision = decide(
+        situation("Ah Ad", "As Ac Kd", to_call=40, pot=100),
+        Mood.NEUTRAL,
+        rng=random.Random(3),
+        time_budget=2,
+    )
     assert decision.action in (Act.RAISE, Act.ALL_IN)
     assert decision.raise_to % 5 == 0
 

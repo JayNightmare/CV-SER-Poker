@@ -1,4 +1,4 @@
-"""Find UVC cameras through sysfs and split them into the dealer camera and player cameras."""
+# * Find UVC cameras through sysfs and split them into the dealer camera and player cameras
 
 import os
 import re
@@ -42,7 +42,9 @@ def _port_key(usb_path: str) -> tuple:
     return tuple(int(part) for part in re.split(r"[-.]", usb_path) if part.isdigit())
 
 
-def discover(sysfs: Path = SYSFS, dealer_hint: str = "integrated") -> list[CameraDevice]:
+def discover(
+    sysfs: Path = SYSFS, dealer_hint: str = "integrated"
+) -> list[CameraDevice]:
     """One capture node per physical camera; IR sensors are skipped."""
     found: dict[tuple, CameraDevice] = {}
     if not sysfs.exists():
@@ -70,6 +72,8 @@ def discover(sysfs: Path = SYSFS, dealer_hint: str = "integrated") -> list[Camer
 def split(devices: list[CameraDevice]) -> tuple:
     """Return ``(dealer_camera_or_None, player_cameras_sorted_by_port)``."""
     dealer = next((d for d in devices if d.is_dealer), None)
-    players = sorted((d for d in devices if not d.is_dealer),
-                     key=lambda d: (_port_key(d.usb_path), d.index))
+    players = sorted(
+        (d for d in devices if not d.is_dealer),
+        key=lambda d: (_port_key(d.usb_path), d.index),
+    )
     return dealer, players

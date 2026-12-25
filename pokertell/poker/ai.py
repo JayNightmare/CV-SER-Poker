@@ -1,4 +1,4 @@
-"""AI decision policy: equity vs pot odds, shaped by mood and opponent reads."""
+# * AI decision policy: equity vs pot odds, shaped by mood and opponent reads
 
 import random
 from dataclasses import dataclass, field
@@ -106,23 +106,33 @@ def situation_from_table(table: Table, reads: dict) -> Situation:
             preflop = "none"
         aggressive = {r.street for r in actions if r.action in (Act.BET, Act.RAISE)}
         read, confidence = reads.get(player.pid, (BASELINE_READ, 0.0))
-        opponents.append(OpponentView(
-            pid=player.pid,
-            name=player.name,
-            preflop=preflop,
-            aggressive_postflop=any(s > Street.PREFLOP for s in aggressive),
-            aggressive_this_street=int(table.street) in aggressive,
-            all_in=player.all_in,
-            read=read,
-            confidence=confidence,
-        ))
+        opponents.append(
+            OpponentView(
+                pid=player.pid,
+                name=player.name,
+                preflop=preflop,
+                aggressive_postflop=any(s > Street.PREFLOP for s in aggressive),
+                aggressive_this_street=int(table.street) in aggressive,
+                all_in=player.all_in,
+                read=read,
+                confidence=confidence,
+            )
+        )
     ai = table.ai
     return Situation(
-        hole=list(ai.hole), board=list(table.board), street=int(table.street),
-        pot=table.pot_total(), to_call=legal.to_call, current_bet=table.current_bet,
-        street_bet=ai.street_bet, min_raise_to=legal.min_raise_to,
-        max_raise_to=legal.max_raise_to, can_raise=legal.can_raise,
-        big_blind=table.big_blind, chip_unit=table.chip_unit, opponents=opponents,
+        hole=list(ai.hole),
+        board=list(table.board),
+        street=int(table.street),
+        pot=table.pot_total(),
+        to_call=legal.to_call,
+        current_bet=table.current_bet,
+        street_bet=ai.street_bet,
+        min_raise_to=legal.min_raise_to,
+        max_raise_to=legal.max_raise_to,
+        can_raise=legal.can_raise,
+        big_blind=table.big_blind,
+        chip_unit=table.chip_unit,
+        opponents=opponents,
     )
 
 
@@ -130,7 +140,9 @@ def opponent_range(view: OpponentView, profile: MoodProfile) -> OpponentRange:
     floor = {"raise": 0.55, "call": 0.3, "check": 0.0, "none": 0.15}[view.preflop]
     if view.all_in:
         floor = max(floor, 0.6)
-    connect = 0.7 if view.aggressive_this_street else 0.5 if view.aggressive_postflop else 0.0
+    connect = (
+        0.7 if view.aggressive_this_street else 0.5 if view.aggressive_postflop else 0.0
+    )
     # Stress above a player's own baseline widens the range we expect; calm tightens it.
     shift = (view.read - BASELINE_READ) * view.confidence * profile.read_weight
     factor = min(1.4, max(0.4, 1 - 1.2 * shift))
@@ -149,13 +161,20 @@ def fold_probability(view: OpponentView) -> float:
     return min(0.85, max(0.05, probability))
 
 
-def decide(situation: Situation, mood: Mood = Mood.NEUTRAL, rng: Optional[random.Random] = None,
-           iterations: int = 3000, time_budget: float = 0.6) -> Decision:
+def decide(
+    situation: Situation,
+    mood: Mood = Mood.NEUTRAL,
+    rng: Optional[random.Random] = None,
+    iterations: int = 3000,
+    time_budget: float = 0.6,
+) -> Decision:
     rng = rng or random.Random()
     profile = PROFILES[mood]
     s = situation
     ranges = [opponent_range(view, profile) for view in s.opponents]
-    result = equity(s.hole, s.board, ranges, iterations=iterations, time_budget=time_budget, rng=rng)
+    result = equity(
+        s.hole, s.board, ranges, iterations=iterations, time_budget=time_budget, rng=rng
+    )
     eq = result.equity
     count = max(1, len(s.opponents))
     fair = 1 / (count + 1)
@@ -176,12 +195,19 @@ def decide(situation: Situation, mood: Mood = Mood.NEUTRAL, rng: Optional[random
 
     def sized(fraction: float) -> int:
         if s.street == Street.PREFLOP:
-            target = s.current_bet * 3 if s.current_bet > s.big_blind else s.big_blind * 3
-            limpers = sum(1 for v in s.opponents if v.preflop == "call" and s.current_bet <= s.big_blind)
+            target = (
+                s.current_bet * 3 if s.current_bet > s.big_blind else s.big_blind * 3
+            )
+            limpers = sum(
+                1
+                for v in s.opponents
+                if v.preflop == "call" and s.current_bet <= s.big_blind
+            )
             target += limpers * s.big_blind
         else:
-            target = s.current_bet + max(s.min_raise_to - s.current_bet,
-                                         fraction * (s.pot + s.to_call))
+            target = s.current_bet + max(
+                s.min_raise_to - s.current_bet, fraction * (s.pot + s.to_call)
+            )
         target = round_to_unit(target, s.chip_unit)
         target = min(s.max_raise_to, max(s.min_raise_to, target))
         if target >= 0.7 * s.max_raise_to and eq >= value_line:
@@ -211,20 +237,36 @@ def decide(situation: Situation, mood: Mood = Mood.NEUTRAL, rng: Optional[random
         bet_size = max(s.big_blind, profile.bet_fraction * 0.75 * s.pot)
         breakeven = bet_size / (s.pot + bet_size)
         semi_bluff = s.street in (Street.FLOP, Street.TURN) and eq >= fair * 0.8
-        if (s.can_raise and profile.bluff_rate and s.street > Street.PREFLOP
-                and fold_equity * (1.25 if semi_bluff else 1.0) > breakeven * profile.bluff_edge
-                and rng.random() < profile.bluff_rate):
-            return aggressive(profile.bet_fraction * 0.75,
-                              "Semi-bluff into a weak-looking field" if semi_bluff
-                              else "Bluff: opponents look likely to fold")
+        if (
+            s.can_raise
+            and profile.bluff_rate
+            and s.street > Street.PREFLOP
+            and fold_equity * (1.25 if semi_bluff else 1.0)
+            > breakeven * profile.bluff_edge
+            and rng.random() < profile.bluff_rate
+        ):
+            return aggressive(
+                profile.bet_fraction * 0.75,
+                (
+                    "Semi-bluff into a weak-looking field"
+                    if semi_bluff
+                    else "Bluff: opponents look likely to fold"
+                ),
+            )
         return passive(Act.CHECK, "Checking: not enough to bet")
 
     if eq < required + profile.margin:
         return passive(Act.FOLD, "Folding: equity below pot odds")
     if s.can_raise and eq >= raise_line:
         return aggressive(profile.bet_fraction, "Raising for value")
-    if (s.can_raise and mood == Mood.AGGRESSIVE and s.street in (Street.FLOP, Street.TURN)
-            and eq >= fair and fold_equity > 0.35 and rng.random() < profile.bluff_rate * 0.5):
+    if (
+        s.can_raise
+        and mood == Mood.AGGRESSIVE
+        and s.street in (Street.FLOP, Street.TURN)
+        and eq >= fair
+        and fold_equity > 0.35
+        and rng.random() < profile.bluff_rate * 0.5
+    ):
         return aggressive(profile.bet_fraction, "Pressure raise with equity")
     if s.to_call >= s.max_raise_to - s.street_bet:
         reasons.append("Call puts the AI all in")

@@ -1,4 +1,4 @@
-"""Monte Carlo equity against opponents with action- and tell-shaped ranges."""
+# * Monte Carlo equity against opponents with action- and tell-shaped ranges
 
 import random
 import time
@@ -101,8 +101,14 @@ class EquityResult:
     iterations: int
 
 
-def equity(hero, board, opponents: list[OpponentRange], iterations: int = 3000,
-           time_budget: float = 0.6, rng: random.Random | None = None) -> EquityResult:
+def equity(
+    hero,
+    board,
+    opponents: list[OpponentRange],
+    iterations: int = 3000,
+    time_budget: float = 0.6,
+    rng: random.Random | None = None,
+) -> EquityResult:
     if not opponents:
         return EquityResult(1.0, 1.0, 0.0, 0)
     rng = rng or random.Random()
@@ -125,10 +131,17 @@ def equity(hero, board, opponents: list[OpponentRange], iterations: int = 3000,
                 if j >= i:
                     j += 1
                 a, b = avail[i], avail[j]
-                if read.preflop_floor > 0 and preflop_percentile(a, b) < read.preflop_floor:
+                if (
+                    read.preflop_floor > 0
+                    and preflop_percentile(a, b) < read.preflop_floor
+                ):
                     continue
-                if (read.postflop_connect > 0 and len(board) >= 3
-                        and rand() < read.postflop_connect and not connects(a, b, board)):
+                if (
+                    read.postflop_connect > 0
+                    and len(board) >= 3
+                    and rand() < read.postflop_connect
+                    and not connects(a, b, board)
+                ):
                     continue
                 break
             avail[i], avail[used] = avail[used], avail[i]
@@ -149,7 +162,9 @@ def equity(hero, board, opponents: list[OpponentRange], iterations: int = 3000,
             wins += 1
             total += 1
         elif hero_score == best_opp:
-            tied = 1 + sum(1 for a, b in hands if evaluate([a, b, *runout]) == hero_score)
+            tied = 1 + sum(
+                1 for a, b in hands if evaluate([a, b, *runout]) == hero_score
+            )
             ties += 1
             total += 1 / tied
         if done % 128 == 0 and time.perf_counter() - started > time_budget:

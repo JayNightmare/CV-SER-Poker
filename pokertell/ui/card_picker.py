@@ -1,8 +1,15 @@
-"""52-card picker with click or typed entry (e.g. ``Ah 10d``)."""
+# * 52-card picker with click or typed entry (e.g. ``Ah 10d``)
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QDialog, QGridLayout, QHBoxLayout, QLabel, QLineEdit,
-                               QPushButton, QVBoxLayout)
+from PySide6.QtWidgets import (
+    QDialog,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QVBoxLayout,
+)
 
 from ..poker.cards import RANKS, SUITS, card_pretty, parse_cards
 from . import theme
@@ -11,8 +18,15 @@ SUIT_ORDER = (3, 2, 1, 0)  # spades, hearts, diamonds, clubs
 
 
 class CardPicker(QDialog):
-    def __init__(self, title: str, count: int, used=(), allow_fewer: bool = False,
-                 extra_button: str = "", parent=None):
+    def __init__(
+        self,
+        title: str,
+        count: int,
+        used=(),
+        allow_fewer: bool = False,
+        extra_button: str = "",
+        parent=None,
+    ):
         super().__init__(parent)
         self.setWindowTitle(title)
         self.count = count
@@ -28,7 +42,9 @@ class CardPicker(QDialog):
         heading = QLabel(title)
         heading.setProperty("role", "title")
         layout.addWidget(heading)
-        hint = QLabel(f"Pick {count} card{'s' if count > 1 else ''}, or type them (e.g. Ah 10d).")
+        hint = QLabel(
+            f"Pick {count} card{'s' if count > 1 else ''}, or type them (e.g. Ah 10d)."
+        )
         hint.setProperty("role", "muted")
         layout.addWidget(hint)
 
@@ -43,7 +59,8 @@ class CardPicker(QDialog):
                 red = SUITS[suit] in "dh"
                 button.setStyleSheet(
                     f"QPushButton {{ color: {'#F87171' if red else theme.TEXT}; font-size: 15px; "
-                    f"padding: 0; }} QPushButton:checked {{ border: 2px solid {theme.ACCENT}; }}")
+                    f"padding: 0; }} QPushButton:checked {{ border: 2px solid {theme.ACCENT}; }}"
+                )
                 button.setEnabled(card not in self.used)
                 button.toggled.connect(lambda on, c=card: self._toggle(c, on))
                 grid.addWidget(button, row, col)
@@ -51,8 +68,10 @@ class CardPicker(QDialog):
         layout.addLayout(grid)
 
         self.entry = QLineEdit()
-        self.entry.setPlaceholderText("Type cards, e.g. " + " ".join(
-            RANKS[12 - i] + "shdc"[i % 4] for i in range(count)))
+        self.entry.setPlaceholderText(
+            "Type cards, e.g. "
+            + " ".join(RANKS[12 - i] + "shdc"[i % 4] for i in range(count))
+        )
         self.entry.textEdited.connect(self._typed)
         layout.addWidget(self.entry)
         self.error = QLabel("")
@@ -100,7 +119,7 @@ class CardPicker(QDialog):
             self.buttons[card].blockSignals(True)
             self.buttons[card].setChecked(False)
             self.buttons[card].blockSignals(False)
-        self.selected = cards[:self.count]
+        self.selected = cards[: self.count]
         for card in self.selected:
             self.buttons[card].blockSignals(True)
             self.buttons[card].setChecked(True)
@@ -108,7 +127,9 @@ class CardPicker(QDialog):
         self._refresh()
 
     def _refresh(self) -> None:
-        enough = len(self.selected) == self.count or (self.allow_fewer and self.selected)
+        enough = len(self.selected) == self.count or (
+            self.allow_fewer and self.selected
+        )
         self.ok.setEnabled(bool(enough))
 
     def _confirm(self) -> None:

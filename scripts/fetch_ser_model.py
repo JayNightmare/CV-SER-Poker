@@ -1,8 +1,7 @@
-"""One-time download of the speech-emotion model, quantized to int8 for CPU.
+# * One-time download of the speech-emotion model, quantized to int8 for CPU
 
-Source: onnx-community/wav2vec2-base-superb-er-ONNX (Apache-2.0), an ONNX export of
-superb/wav2vec2-base-superb-er (wav2vec2-base fine-tuned on IEMOCAP: neu/hap/ang/sad).
-Run it at home or anywhere with HTTPS; the event itself needs no network.
+"""
+Source: onnx-community/wav2vec2-base-superb-er-ONNX (Apache-2.0), an ONNX export of superb/wav2vec2-base-superb-er (wav2vec2-base fine-tuned on IEMOCAP: neu/hap/ang/sad). Run it at home or anywhere with HTTPS; the event itself needs no network.
 """
 
 import argparse
@@ -45,8 +44,11 @@ def sha256(path: Path) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--models-dir", type=Path, default=Path("models"))
-    parser.add_argument("--fp32", action="store_true",
-                        help="keep the full-precision model (378 MB, ~25%% slower)")
+    parser.add_argument(
+        "--fp32",
+        action="store_true",
+        help="keep the full-precision model (378 MB, ~25%% slower)",
+    )
     args = parser.parse_args()
     args.models_dir.mkdir(parents=True, exist_ok=True)
     target = args.models_dir / "ser.onnx"
@@ -70,8 +72,12 @@ def main() -> int:
 
             print("Quantizing to int8")
             # The weight-normed positional conv cannot be quantized dynamically.
-            quantize_dynamic(raw, target, weight_type=QuantType.QInt8,
-                             op_types_to_quantize=["MatMul"])
+            quantize_dynamic(
+                raw,
+                target,
+                weight_type=QuantType.QInt8,
+                op_types_to_quantize=["MatMul"],
+            )
     (args.models_dir / "ser_labels.json").write_text(json.dumps(labels) + "\n")
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -81,12 +87,16 @@ def main() -> int:
     if model is None:
         print("Installed model failed to load", file=sys.stderr)
         return 1
-    clip = (0.05 * np.random.default_rng(0).standard_normal(3 * RATE)).astype(np.float32)
+    clip = (0.05 * np.random.default_rng(0).standard_normal(3 * RATE)).astype(
+        np.float32
+    )
     start = time.perf_counter()
     value = model.arousal(clip)
     elapsed = (time.perf_counter() - start) * 1000
-    print(f"Installed {target} ({target.stat().st_size >> 20} MB), labels {labels}; "
-          f"3 s clip -> arousal {value:+.2f} in {elapsed:.0f} ms")
+    print(
+        f"Installed {target} ({target.stat().st_size >> 20} MB), labels {labels}; "
+        f"3 s clip -> arousal {value:+.2f} in {elapsed:.0f} ms"
+    )
     return 0
 
 
